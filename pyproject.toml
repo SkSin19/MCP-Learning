@@ -1,5 +1,5 @@
 [project]
-name = "mcp"
+name = "mcp_learning"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
@@ -7,10 +7,14 @@ authors = [
     { name = "SkSin19", email = "sakshamsinha9999@gmail.com" }
 ]
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "groq>=1.7.0",
+    "mcp>=2.4.1",
+    "python-dotenv>=1.2.5",
+]
 
 [project.scripts]
-mcp = "mcp:main"
+mcp-learning = "mcp_learning:main"
 
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14.0"]
