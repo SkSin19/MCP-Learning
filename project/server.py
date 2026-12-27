@@ -1,15 +1,12 @@
-from mcp.server import MCPServer
+from mcp.server.fastmcp import FastMCP
 
-mcp = MCPServer("Learning MCP")
+mcp = FastMCP("Learning MCP")
 
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """add 2 numbers."""
-    return a + b;
+    return a + b
 
 if __name__ == "__main__":
-    try:
-        mcp.run()
-    except:
-        print("error starting the server")
+    mcp.run(transport="stdio")
     

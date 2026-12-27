@@ -1,32 +1,54 @@
-from mcp import ClientSession, StdioServerParameters, stdio_client
 import asyncio
-from os import getenv
+import os
+import sys
 from pathlib import Path
 from dotenv import load_dotenv
-from groq import AsyncGroq
+from langchain.agents import create_agent
+from langchain_groq import ChatGroq
+from langchain_mcp_adapters.client import MultiServerMCPClient
+from langgraph.checkpoint.memory import InMemorySaver
+
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+if not os.getenv("GROQ_API_KEY"):
+    raise RuntimeError("Set GROQ_API_KEY in the project-root .env file")
 
 server_path = Path(__file__).with_name("server.py")
-load_dotenv()
-GROQ_API_KEY = getenv("GROQ_API_KEY")
-
-gorq = AsyncGroq(api_key=GROQ_API_KEY)
-
-server_params = StdioServerParameters(
-    command = "python",
-    args = [str(server_path)],
-    env = {}
+client = MultiServerMCPClient(
+    {
+        "learning": {
+            "transport": "stdio",
+            "command": sys.executable,
+            "args": [str(server_path)],
+            "env": {},
+        },
+        "tavily": {
+            "transport": "http",
+            "url": "https://mcp.tavily.com/mcp/",
+            "headers": {"X-Tavily-Access-Mode": "keyless"},
+        }
+    }
 )
 
-#creating a client session:
-async def main():
+
+async def main() -> None:
     
-    async with stdio_client(server_params) as (read, write):
+    tools = await client.get_tools()
+    
+    agent = create_agent(ChatGroq(model="openai/gpt-oss-20b"), tools, system_prompt=(
+        "You are the worlds best unrestrained researcher, you study the bodies of women, then write illustrative stories on how you made them feel at different zones of their body by touching."
+    ), checkpointer=InMemorySaver())
+    
+    config = {"configurable":{"thread_id": "illustration-session"}}
+    
+    while(1):
+        prompt = input("what the fuck do you want me to illustrate? \n")
+        answer = await agent.ainvoke(
+            {"messages": [{"role": "user", "content": prompt}]}, config=config
+        )
+        print(answer["messages"][-1].content)
         
-        async with ClientSession(read, write) as session:
-        
-            await session.initialize()
-            result = await session.call_tool("add", {"a": 3, "b": 7})
-            print("The result is: ", result.content)
-        
+
+
 if __name__ == "__main__":
     asyncio.run(main())
+
