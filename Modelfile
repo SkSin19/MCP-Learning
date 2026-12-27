@@ -1,0 +1,1 @@
+FROM ./models/Qwen2.5-3B-Instruct-Abliterated.i1-Q4_K_M.gguf
